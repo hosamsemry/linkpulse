@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-linkpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-linkpulse}
+      POSTGRES_DB: ${POSTGRES_DB:-linkpulse}
+    ports:
+      - "${POSTGRES_HOST_PORT:-15432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-linkpulse} -d ${POSTGRES_DB:-linkpulse}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_HOST_PORT:-16379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: development
+      APP_VERSION: local
+      BASE_URL: ${BASE_URL:-http://localhost:8000}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-linkpulse}:${POSTGRES_PASSWORD:-linkpulse}@postgres:5432/${POSTGRES_DB:-linkpulse}
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: 300
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+
+volumes:
+  postgres_data:
