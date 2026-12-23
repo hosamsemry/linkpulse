@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, Request, Response, status
 from sqlalchemy import text
 
@@ -6,6 +8,8 @@ from app.config import Settings
 from app.db import DbSession
 
 router = APIRouter(tags=["health"])
+
+PROBE_TIMEOUT_SECONDS = 2.0
 
 
 @router.get("/health")
@@ -26,12 +30,15 @@ async def ready(
 ) -> dict[str, object]:
     db_ok = True
     try:
-        await db.execute(text("SELECT 1"))
+        await asyncio.wait_for(db.execute(text("SELECT 1")), timeout=PROBE_TIMEOUT_SECONDS)
     except Exception:
         db_ok = False
 
     cache: CacheBackend = request.app.state.cache
-    cache_ok = await cache.ping()
+    try:
+        cache_ok = await asyncio.wait_for(cache.ping(), timeout=PROBE_TIMEOUT_SECONDS)
+    except Exception:
+        cache_ok = False
 
     if not db_ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE

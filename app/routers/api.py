@@ -8,7 +8,9 @@ from sqlalchemy.exc import IntegrityError
 from app.cache import CacheBackend
 from app.config import Settings
 from app.db import DbSession
+from app.metrics import LINKS_CREATED_TOTAL, LINKS_DELETED_TOTAL, RATE_LIMITED_TOTAL
 from app.models import ClickEvent, Link
+from app.rate_limit import RateLimiter
 from app.schemas import (
     ClickEventResponse,
     LinkCreate,
@@ -16,9 +18,30 @@ from app.schemas import (
     LinkStatsResponse,
     ReferrerStat,
 )
-from app.services import generate_short_code
+from app.services import extract_client_ip, generate_short_code, validate_target_url
 
 router = APIRouter(prefix="/api", tags=["links"])
+
+
+async def _enforce_write_rate_limit(request: Request, action: str) -> None:
+    settings: Settings = request.app.state.settings
+    if not settings.rate_limit_enabled:
+        return
+
+    limiter: RateLimiter = request.app.state.rate_limiter
+    client_ip = extract_client_ip(request) or "unknown"
+    allowed, retry_after = await limiter.check(
+        key=f"{action}:{client_ip}",
+        limit=settings.rate_limit_write_max,
+        window_seconds=settings.rate_limit_window_seconds,
+    )
+    if not allowed:
+        RATE_LIMITED_TOTAL.labels(action=action).inc()
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
 
 
 def _to_link_response(link: Link, base_url: str, total_clicks: int = 0) -> LinkResponse:
@@ -39,7 +62,20 @@ async def create_link(
     request: Request,
     db: DbSession,
 ) -> LinkResponse:
+    await _enforce_write_rate_limit(request, action="create_link")
     settings: Settings = request.app.state.settings
+    try:
+        validate_target_url(
+            str(payload.url),
+            settings.base_url,
+            allow_private_urls=settings.allow_private_urls,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+
     expires_at = (
         datetime.now(UTC) + timedelta(hours=payload.expires_in_hours)
         if payload.expires_in_hours is not None
@@ -58,6 +94,7 @@ async def create_link(
         try:
             await db.commit()
             await db.refresh(link)
+            LINKS_CREATED_TOTAL.labels(type="custom" if payload.custom_code else "auto").inc()
             return _to_link_response(link, settings.base_url, total_clicks=0)
         except IntegrityError as exc:
             await db.rollback()
@@ -162,12 +199,14 @@ async def delete_link(
     request: Request,
     db: DbSession,
 ) -> None:
+    await _enforce_write_rate_limit(request, action="delete_link")
     link = await db.scalar(select(Link).where(Link.code == code))
     if link is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found.")
 
     await db.delete(link)
     await db.commit()
+    LINKS_DELETED_TOTAL.inc()
 
     cache: CacheBackend = request.app.state.cache
     await cache.delete(f"link:{code}")

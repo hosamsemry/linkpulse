@@ -19,6 +19,16 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = 300
     cache_max_size: int = 2048
     ip_hash_salt: str = "linkpulse-dev-salt"
+    log_level: str = "INFO"
+    log_format: str = "json"
+    sentry_dsn: str | None = None
+    sentry_traces_sample_rate: float = 0.2
+    metrics_token: str | None = None
+    enable_debug_endpoints: bool = False
+    rate_limit_enabled: bool = True
+    rate_limit_write_max: int = 30
+    rate_limit_window_seconds: int = 60
+    allow_private_urls: bool = False
 
     @property
     def async_database_url(self) -> str:
