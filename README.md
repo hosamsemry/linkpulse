@@ -12,7 +12,7 @@ A production-oriented **URL Shortener & Click Analytics** service built with **F
 ## Roadmap
 
 - [x] **Phase 0** — Repository setup
-- [ ] **Phase 1** — Core FastAPI app, database migrations, hybrid cache, built-in HTML UI, tests & Docker
+- [x] **Phase 1** — Core FastAPI app, database migrations, hybrid cache, built-in HTML UI, tests & Docker
 - [ ] **Phase 2** — Structured logging, `/health` & `/ready`, Prometheus + Grafana local stack, Sentry SDK
 - [ ] **Phase 3** — GitHub Actions CI (`ruff`, `pytest` w/ Postgres & Redis, `pip-audit`, GHCR publishing)
 - [ ] **Phase 4** — Live Render deployment, Neon Postgres, CD pipeline, Sentry releases & Grafana Cloud alerts
