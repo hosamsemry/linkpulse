@@ -26,3 +26,5 @@ Thumbs.db
 # Local database / runtime artifacts
 *.db
 *.sqlite3
+
+docs/
