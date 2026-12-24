@@ -4,16 +4,28 @@
   "tags": ["linkpulse", "fastapi", "prometheus"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
-  "refresh": "5s",
+  "version": 2,
+  "refresh": "30s",
   "time": { "from": "now-15m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "refresh": 1,
+        "hide": 0
+      }
+    ]
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Request Rate (req/s)",
       "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "fieldConfig": {
         "defaults": { "unit": "reqps", "decimals": 2 },
         "overrides": []
@@ -21,7 +33,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_requests_total[1m]))"
+          "expr": "sum(rate(http_requests_total[$__rate_interval]))"
         }
       ]
     },
@@ -30,7 +42,7 @@
       "type": "stat",
       "title": "Cache Hit Ratio",
       "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
@@ -49,7 +61,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(linkpulse_cache_lookups_total{result=\"hit\"}[5m])) / clamp_min(sum(rate(linkpulse_cache_lookups_total[5m])), 1e-9)"
+          "expr": "sum(rate(linkpulse_cache_lookups_total{result=\"hit\"}[$__rate_interval])) / clamp_min(sum(rate(linkpulse_cache_lookups_total[$__rate_interval])), 1e-9)"
         }
       ]
     },
@@ -58,7 +70,7 @@
       "type": "stat",
       "title": "5xx Error Rate",
       "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
@@ -77,7 +89,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 1e-9)"
+          "expr": "sum(rate(http_requests_total{status=~\"5..\"}[$__rate_interval])) / clamp_min(sum(rate(http_requests_total[$__rate_interval])), 1e-9)"
         }
       ]
     },
@@ -86,7 +98,7 @@
       "type": "stat",
       "title": "Total Links Created",
       "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "fieldConfig": {
         "defaults": { "unit": "short", "decimals": 0 },
         "overrides": []
@@ -103,7 +115,7 @@
       "type": "timeseries",
       "title": "HTTP Requests / sec by Status Code",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "fieldConfig": {
         "defaults": { "unit": "reqps" },
         "overrides": []
@@ -112,7 +124,7 @@
         {
           "refId": "A",
           "legendFormat": "HTTP {{status}}",
-          "expr": "sum by (status) (rate(http_requests_total[1m]))"
+          "expr": "sum by (status) (rate(http_requests_total[$__rate_interval]))"
         }
       ]
     },
@@ -121,7 +133,7 @@
       "type": "timeseries",
       "title": "HTTP Request Latency (p50 & p95)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "fieldConfig": {
         "defaults": { "unit": "s" },
         "overrides": []
@@ -130,12 +142,12 @@
         {
           "refId": "A",
           "legendFormat": "p50",
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))"
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket[$__rate_interval])))"
         },
         {
           "refId": "B",
           "legendFormat": "p95",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))"
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[$__rate_interval])))"
         }
       ]
     },
@@ -144,7 +156,7 @@
       "type": "timeseries",
       "title": "Redirects / sec by Outcome",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "fieldConfig": {
         "defaults": { "unit": "reqps" },
         "overrides": []
@@ -153,7 +165,7 @@
         {
           "refId": "A",
           "legendFormat": "{{outcome}}",
-          "expr": "sum by (outcome) (rate(linkpulse_redirects_total[1m]))"
+          "expr": "sum by (outcome) (rate(linkpulse_redirects_total[$__rate_interval]))"
         }
       ]
     },
@@ -162,7 +174,7 @@
       "type": "timeseries",
       "title": "Cache Lookups / sec (Hit vs Miss)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "fieldConfig": {
         "defaults": { "unit": "ops" },
         "overrides": []
@@ -171,7 +183,7 @@
         {
           "refId": "A",
           "legendFormat": "{{backend}} · {{result}}",
-          "expr": "sum by (backend, result) (rate(linkpulse_cache_lookups_total[1m]))"
+          "expr": "sum by (backend, result) (rate(linkpulse_cache_lookups_total[$__rate_interval]))"
         }
       ]
     }
