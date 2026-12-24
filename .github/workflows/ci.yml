@@ -1,0 +1,187 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv & Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version-file: ".python-version"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run Ruff lint
+        run: uv run ruff check .
+
+      - name: Check Ruff formatting
+        run: uv run ruff format --check .
+
+  test:
+    name: Test (SQLite + Postgres/Redis)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: linkpulse
+          POSTGRES_PASSWORD: linkpulse
+          POSTGRES_DB: linkpulse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U linkpulse -d linkpulse"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv & Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version-file: ".python-version"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Verify Alembic migrations against Postgres
+        env:
+          DATABASE_URL: postgresql+asyncpg://linkpulse:linkpulse@localhost:5432/linkpulse
+        run: uv run alembic upgrade head
+
+      - name: Run unit tests (SQLite + in-memory cache/rate-limiter)
+        run: uv run pytest -v
+
+      - name: Run integration tests (Postgres 16 + Redis 7)
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://linkpulse:linkpulse@localhost:5432/linkpulse
+          TEST_REDIS_URL: redis://localhost:6379/1
+        run: uv run pytest -v
+
+  security:
+    name: Dependency Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv & Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version-file: ".python-version"
+
+      - name: Export frozen runtime requirements
+        run: uv export --frozen --no-dev --no-hashes --no-emit-project -o requirements.txt
+
+      - name: Run pip-audit
+        run: uvx pip-audit -r requirements.txt --no-deps --disable-pip
+
+  docker:
+    name: Build, Smoke Test & Publish (GHCR)
+    needs: [lint, test, security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,prefix=sha-
+            type=sha,format=long,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build Docker image for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: linkpulse:ci-smoke
+          build-args: |
+            APP_VERSION=${{ github.sha }}
+          cache-from: type=gha
+
+      - name: Smoke test built container
+        run: |
+          docker run -d --name linkpulse-smoke -p 8000:8000 linkpulse:ci-smoke
+          trap 'docker logs linkpulse-smoke || true; docker rm -f linkpulse-smoke || true' EXIT
+
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8000/health > /tmp/health.json; then
+              cat /tmp/health.json
+              grep -q "\"version\":\"${{ github.sha }}\"" /tmp/health.json
+              echo ""
+              echo "Container smoke test passed."
+              exit 0
+            fi
+            sleep 1
+          done
+
+          echo "Container failed to pass /health check in time."
+          exit 1
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push Docker image to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

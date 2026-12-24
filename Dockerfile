@@ -17,10 +17,13 @@ COPY alembic.ini ./
 
 FROM python:3.12-slim-bookworm AS runtime
 
+ARG APP_VERSION=dev
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
-    PORT=8000
+    PORT=8000 \
+    APP_VERSION=${APP_VERSION}
 
 RUN groupadd --gid 1000 appuser \
     && useradd --uid 1000 --gid appuser --shell /usr/sbin/nologin --create-home appuser
