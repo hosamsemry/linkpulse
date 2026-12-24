@@ -3,24 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{ app_name }} — URL Shortener &amp; Click Analytics</title>
+  <title>{{ app_name }} — Fast URL Shortener &amp; Real-Time Click Analytics</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
     :root {
-      --bg: #070b14;
-      --surface: rgba(15, 23, 42, 0.82);
+      --bg: #050814;
+      --surface: rgba(15, 23, 42, 0.78);
       --surface-solid: #0f172a;
-      --surface-alt: #090f1d;
+      --surface-alt: #080d1a;
       --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(56, 189, 248, 0.4);
+      --border-strong: rgba(56, 189, 248, 0.45);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-2: #818cf8;
+      --accent-3: #34d399;
       --ok: #22c55e;
-      --warn: #f59e0b;
       --danger: #f87171;
       --radius: 16px;
-      --shadow: 0 18px 45px rgba(2, 6, 23, 0.55);
+      --shadow: 0 20px 50px rgba(2, 6, 23, 0.6);
     }
 
     * { box-sizing: border-box; }
@@ -33,80 +34,82 @@
       line-height: 1.5;
       background-color: var(--bg);
       background-image:
-        radial-gradient(60% 45% at 15% 0%, rgba(56, 189, 248, 0.16), transparent 70%),
-        radial-gradient(50% 40% at 90% 10%, rgba(129, 140, 248, 0.14), transparent 70%),
-        radial-gradient(40% 35% at 50% 100%, rgba(34, 197, 94, 0.06), transparent 70%);
+        radial-gradient(65% 45% at 12% 0%, rgba(56, 189, 248, 0.18), transparent 70%),
+        radial-gradient(55% 42% at 88% 8%, rgba(129, 140, 248, 0.17), transparent 70%),
+        radial-gradient(45% 35% at 50% 100%, rgba(52, 211, 153, 0.09), transparent 70%);
       -webkit-font-smoothing: antialiased;
     }
 
     .container {
-      max-width: 940px;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 1.75rem 1rem 4rem;
+      padding: 1.25rem 1rem 4rem;
     }
 
-    /* Header */
-    .topbar {
+    /* Navbar */
+    .navbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
-      margin-bottom: 1.75rem;
+      gap: 0.9rem;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 0.75rem;
+      text-decoration: none;
     }
 
-    .brand-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid;
-      place-items: center;
-      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.3);
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
       flex-shrink: 0;
     }
 
-    .brand h1 {
+    .brand-text h1 {
       margin: 0;
-      font-size: 1.45rem;
+      font-size: 1.3rem;
       font-weight: 800;
       letter-spacing: -0.03em;
-      background: linear-gradient(90deg, #f8fafc 30%, #bae6fd 100%);
+      background: linear-gradient(90deg, #f8fafc 20%, #7dd3fc 65%, #a5b4fc 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    .subtitle {
-      margin: 0;
-      font-size: 0.85rem;
+    .brand-tag {
+      font-size: 0.74rem;
       color: var(--muted);
+      margin-top: -0.1rem;
     }
 
-    .badges {
+    .nav-right {
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
     }
 
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      padding: 0.32rem 0.72rem;
+      padding: 0.34rem 0.72rem;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(8, 13, 26, 0.85);
       border: 1px solid var(--border);
       font-size: 0.76rem;
       font-weight: 500;
       color: var(--muted);
-      backdrop-filter: blur(8px);
     }
 
     .dot {
@@ -119,11 +122,65 @@
     .dot.ok {
       background: var(--ok);
       box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+      animation: pulse 2.2s infinite;
     }
 
     .dot.err {
       background: var(--danger);
       box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.25);
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.24rem 0.72rem 0.24rem 0.28rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .user-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #031525;
+      text-transform: uppercase;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      margin: 0.5rem auto 1.65rem;
+      max-width: 680px;
+    }
+
+    .hero h2 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.55rem, 3.6vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+    }
+
+    .hero-gradient {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
     }
 
     /* Overview KPI Strip */
@@ -143,12 +200,12 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 0.9rem 1.05rem;
+      padding: 0.95rem 1.1rem;
       backdrop-filter: blur(12px);
     }
 
     .kpi-label {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--muted);
@@ -156,8 +213,8 @@
     }
 
     .kpi-val {
-      font-size: 1.4rem;
-      font-weight: 700;
+      font-size: 1.45rem;
+      font-weight: 800;
       margin-top: 0.15rem;
       letter-spacing: -0.02em;
     }
@@ -184,13 +241,34 @@
       align-items: center;
       gap: 0.75rem;
       margin-bottom: 1rem;
+      flex-wrap: wrap;
     }
 
-    .card h2 {
+    .card h3 {
       margin: 0;
       font-size: 1.05rem;
       font-weight: 700;
       letter-spacing: -0.01em;
+    }
+
+    .mode-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.65rem 0.9rem;
+      margin-bottom: 0.95rem;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      font-size: 0.83rem;
+      color: #cbd5e1;
+    }
+
+    .mode-banner.private {
+      background: rgba(52, 211, 153, 0.08);
+      border-color: rgba(52, 211, 153, 0.25);
     }
 
     /* Form */
@@ -219,7 +297,7 @@
 
     input {
       width: 100%;
-      padding: 0.72rem 0.9rem;
+      padding: 0.75rem 0.9rem;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
@@ -236,30 +314,36 @@
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
     }
 
-    button {
+    button, .btn-link {
       cursor: pointer;
       border: none;
       border-radius: 10px;
-      padding: 0.7rem 1.15rem;
+      padding: 0.72rem 1.15rem;
       font-weight: 600;
       font-size: 0.9rem;
       font-family: inherit;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
       transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
 
-    button:active { transform: scale(0.98); }
+    button:active, .btn-link:active { transform: scale(0.98); }
 
     .btn-primary {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #031525;
       box-shadow: 0 8px 22px rgba(56, 189, 248, 0.25);
-      width: 100%;
     }
 
-    .btn-primary:hover { opacity: 0.93; }
+    .btn-primary:hover { opacity: 0.92; text-decoration: none; }
+
+    .btn-full { width: 100%; }
 
     .btn-sm {
-      padding: 0.42rem 0.75rem;
+      padding: 0.42rem 0.78rem;
       font-size: 0.8rem;
       border-radius: 8px;
     }
@@ -273,6 +357,7 @@
     .btn-ghost:hover {
       border-color: var(--accent);
       color: var(--accent);
+      text-decoration: none;
     }
 
     .btn-danger {
@@ -300,10 +385,7 @@
       animation: fadeIn 0.2s ease;
     }
 
-    .result-url-wrap {
-      min-width: 0;
-      flex: 1;
-    }
+    .result-url-wrap { min-width: 0; flex: 1; }
 
     .result-label {
       display: block;
@@ -325,11 +407,7 @@
 
     .result-link:hover { color: var(--accent); }
 
-    .result-actions {
-      display: flex;
-      gap: 0.45rem;
-      flex-shrink: 0;
-    }
+    .result-actions { display: flex; gap: 0.45rem; flex-shrink: 0; }
 
     .error-msg {
       color: #fca5a5;
@@ -337,7 +415,7 @@
       border: 1px solid rgba(248, 113, 113, 0.35);
       padding: 0.65rem 0.85rem;
       border-radius: 10px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       margin-top: 0.75rem;
       display: none;
     }
@@ -345,7 +423,7 @@
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
-    /* Responsive Link List */
+    /* Link list */
     .link-list {
       display: flex;
       flex-direction: column;
@@ -361,15 +439,15 @@
       justify-content: space-between;
       align-items: center;
       gap: 0.85rem;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
 
-    .link-item:hover { border-color: rgba(56, 189, 248, 0.35); }
-
-    .link-info {
-      min-width: 0;
-      flex: 1;
+    .link-item:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      transform: translateY(-1px);
     }
+
+    .link-info { min-width: 0; flex: 1; }
 
     .link-top {
       display: flex;
@@ -394,6 +472,16 @@
       border: 1px solid rgba(56, 189, 248, 0.22);
     }
 
+    .owner-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.12);
+      color: #a7f3d0;
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
     .target-url {
       margin-top: 0.25rem;
       font-size: 0.82rem;
@@ -403,17 +491,10 @@
       white-space: nowrap;
     }
 
-    .link-actions {
-      display: flex;
-      gap: 0.4rem;
-      flex-shrink: 0;
-    }
+    .link-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
 
     @media (max-width: 640px) {
-      .link-item {
-        flex-direction: column;
-        align-items: stretch;
-      }
+      .link-item { flex-direction: column; align-items: stretch; }
       .link-actions {
         justify-content: flex-end;
         padding-top: 0.55rem;
@@ -439,17 +520,8 @@
     .stat-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .stat-value { font-size: 1.65rem; font-weight: 800; margin-top: 0.15rem; }
 
-    .referrer-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-    }
-
-    .ref-row {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-    }
+    .referrer-list { display: flex; flex-direction: column; gap: 0.55rem; }
+    .ref-row { display: flex; flex-direction: column; gap: 0.25rem; }
 
     .ref-meta {
       display: flex;
@@ -486,6 +558,63 @@
       padding: 1.5rem 0.5rem;
     }
 
+    /* Auth Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 200;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 1.4rem;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65);
+      animation: fadeIn 0.18s ease;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      padding: 0.25rem;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 0.5rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text);
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -503,7 +632,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 100;
+      z-index: 300;
     }
 
     .toast.show {
@@ -516,53 +645,64 @@
       padding-top: 1rem;
       border-top: 1px solid var(--border);
       color: var(--muted);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       display: flex;
       justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
       gap: 0.75rem;
     }
 
-    .footer-links {
-      display: flex;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
+    .footer-links { display: flex; gap: 1rem; flex-wrap: wrap; }
 
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22); }
+      50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.06); }
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#031525" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-          </svg>
-        </div>
-        <div>
+    <nav class="navbar">
+      <a class="brand" href="/">
+        <img class="brand-logo" src="/logo.svg" alt="{{ app_name }} logo" width="40" height="40" />
+        <div class="brand-text">
           <h1>{{ app_name }}</h1>
-          <p class="subtitle">FastAPI URL Shortener &amp; Click Analytics</p>
+          <div class="brand-tag">URL Shortener &amp; Analytics</div>
         </div>
-      </div>
-      <div class="badges">
-        <span class="pill">{{ app_env }}</span>
-        <span class="pill">v:{{ app_version }}</span>
-        <span class="pill" id="ready-pill">
+      </a>
+      <div class="nav-right">
+        <span class="pill" id="ready-pill" title="Live database and cache status">
           <span class="dot" id="ready-dot"></span>
           <span id="ready-text">checking...</span>
         </span>
+        <div id="auth-logged-out" style="display: flex; gap: 0.45rem;">
+          <button type="button" class="btn-ghost btn-sm" id="open-login-btn">Sign In</button>
+          <button type="button" class="btn-primary btn-sm" id="open-register-btn">Get Started</button>
+        </div>
+        <div id="auth-logged-in" style="display: none; align-items: center; gap: 0.45rem;">
+          <span class="user-chip">
+            <span class="user-avatar" id="user-avatar">U</span>
+            <span id="user-email"></span>
+          </span>
+          <button type="button" class="btn-ghost btn-sm" id="logout-btn">Sign Out</button>
+        </div>
       </div>
-    </header>
+    </nav>
 
-    <section class="kpi-strip" aria-label="Service overview">
+    <section class="hero">
+      <h2>Shorten links in milliseconds. <span class="hero-gradient">Track every pulse.</span></h2>
+      <p>Fast cached redirects, privacy-first click analytics, and personal link workspaces.</p>
+    </section>
+
+    <section class="kpi-strip" aria-label="Workspace overview">
       <div class="kpi-card">
-        <div class="kpi-label">Active Links</div>
+        <div class="kpi-label" id="kpi-links-label">Public Links</div>
         <div class="kpi-val" id="kpi-links">0</div>
       </div>
       <div class="kpi-card">
@@ -578,7 +718,8 @@
 
     <section class="card">
       <div class="card-header">
-        <h2>Shorten a URL</h2>
+        <h3>Shorten a URL</h3>
+        <span class="pill" id="create-mode-pill">Creating public link</span>
       </div>
       <form id="shorten-form">
         <div>
@@ -595,7 +736,7 @@
             <input id="expires-input" type="number" min="1" max="8760" placeholder="No expiry" />
           </div>
         </div>
-        <button type="submit" class="btn-primary">Shorten Link</button>
+        <button type="submit" class="btn-primary btn-full">Shorten Link</button>
       </form>
       <div id="error-msg" class="error-msg"></div>
       <div id="result-box" class="result-box">
@@ -605,14 +746,14 @@
         </div>
         <div class="result-actions">
           <button type="button" class="btn-ghost btn-sm" id="copy-btn">Copy</button>
-          <a id="open-btn" class="btn-ghost btn-sm" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;">Open</a>
+          <a id="open-btn" class="btn-link btn-ghost btn-sm" href="#" target="_blank" rel="noopener">Open</a>
         </div>
       </div>
     </section>
 
     <section class="card" id="stats-card" style="display: none;">
       <div class="card-header">
-        <h2 id="stats-title">Link Analytics</h2>
+        <h3 id="stats-title">Link Analytics</h3>
         <button type="button" class="btn-ghost btn-sm" id="close-stats">Close</button>
       </div>
       <div class="stats-grid">
@@ -631,8 +772,12 @@
 
     <section class="card">
       <div class="card-header">
-        <h2>Recent Links</h2>
+        <h3 id="links-heading">Recent Public Links</h3>
         <button type="button" class="btn-ghost btn-sm" id="refresh-btn">Refresh</button>
+      </div>
+      <div id="mode-banner" class="mode-banner">
+        <span id="mode-banner-text">Sign in to create private links, inspect private analytics, and delete links you own.</span>
+        <button type="button" class="btn-ghost btn-sm" id="banner-signin-btn">Sign In</button>
       </div>
       <div id="links-list" class="link-list">
         <div class="empty">Loading links...</div>
@@ -640,14 +785,47 @@
     </section>
 
     <footer>
-      <span>{{ app_name }} &middot; CI/CD &amp; Observability Stack</span>
+      <span title="Build {{ app_version }}">
+        {{ app_name }} &middot; {{ app_env }} &middot; v:{{ app_version[:7] }}
+      </span>
+      {% if app_env != "production" %}
       <div class="footer-links">
         <a href="/docs" target="_blank">OpenAPI Docs</a>
         <a href="/health" target="_blank">/health</a>
         <a href="/ready" target="_blank">/ready</a>
         <a href="/metrics" target="_blank">/metrics</a>
       </div>
+      {% endif %}
     </footer>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+          <img src="/logo.svg" alt="" width="28" height="28" style="border-radius:7px;" />
+          <h3 id="auth-modal-title" style="margin:0;">Welcome to {{ app_name }}</h3>
+        </div>
+        <button type="button" class="btn-ghost btn-sm" id="close-auth-modal">Close</button>
+      </div>
+      <div class="modal-tabs">
+        <button type="button" class="tab-btn active" id="tab-login">Sign In</button>
+        <button type="button" class="tab-btn" id="tab-register">Create Account</button>
+      </div>
+      <form id="auth-form">
+        <div>
+          <label for="auth-email">Email address</label>
+          <input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label for="auth-password">Password (min 8 characters)</label>
+          <input id="auth-password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn-primary btn-full" id="auth-submit-btn">Sign In</button>
+      </form>
+      <div id="auth-error" class="error-msg"></div>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -663,12 +841,22 @@
     const statsCard = document.getElementById("stats-card");
     const toastEl = document.getElementById("toast");
 
+    const authBackdrop = document.getElementById("auth-modal-backdrop");
+    const authForm = document.getElementById("auth-form");
+    const authError = document.getElementById("auth-error");
+    const authSubmitBtn = document.getElementById("auth-submit-btn");
+    const tabLogin = document.getElementById("tab-login");
+    const tabRegister = document.getElementById("tab-register");
+
+    let currentUser = null;
+    let authMode = "login";
     let toastTimer = null;
+
     function showToast(message) {
       toastEl.textContent = message;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
     }
 
     async function copyToClipboard(text) {
@@ -700,6 +888,81 @@
       return ok;
     }
 
+    function setAuthMode(mode) {
+      authMode = mode;
+      authError.style.display = "none";
+      tabLogin.classList.toggle("active", mode === "login");
+      tabRegister.classList.toggle("active", mode === "register");
+      authSubmitBtn.textContent = mode === "login" ? "Sign In" : "Create Account";
+      document.getElementById("auth-password").autocomplete =
+        mode === "login" ? "current-password" : "new-password";
+    }
+
+    function openAuthModal(mode = "login") {
+      setAuthMode(mode);
+      authBackdrop.classList.add("open");
+      document.getElementById("auth-email").focus();
+    }
+
+    function closeAuthModal() {
+      authBackdrop.classList.remove("open");
+      authForm.reset();
+      authError.style.display = "none";
+    }
+
+    function renderAuthState() {
+      const loggedOutEl = document.getElementById("auth-logged-out");
+      const loggedInEl = document.getElementById("auth-logged-in");
+      const banner = document.getElementById("mode-banner");
+      const bannerText = document.getElementById("mode-banner-text");
+      const bannerBtn = document.getElementById("banner-signin-btn");
+      const createPill = document.getElementById("create-mode-pill");
+      const linksHeading = document.getElementById("links-heading");
+      const kpiLabel = document.getElementById("kpi-links-label");
+
+      if (currentUser) {
+        loggedOutEl.style.display = "none";
+        loggedInEl.style.display = "flex";
+        document.getElementById("user-email").textContent = currentUser.email;
+        document.getElementById("user-avatar").textContent = currentUser.email[0] || "U";
+        createPill.textContent = "Private workspace";
+        linksHeading.textContent = "Your Private Links";
+        kpiLabel.textContent = "Your Links";
+        banner.classList.add("private");
+        bannerText.textContent = `Signed in as ${currentUser.email} — only you can view analytics or delete these links.`;
+        bannerBtn.style.display = "none";
+      } else {
+        loggedOutEl.style.display = "flex";
+        loggedInEl.style.display = "none";
+        createPill.textContent = "Public link mode";
+        linksHeading.textContent = "Recent Public Links";
+        kpiLabel.textContent = "Public Links";
+        banner.classList.remove("private");
+        bannerText.textContent = "Sign in to keep links private, view personal analytics, and delete links you own.";
+        bannerBtn.style.display = "inline-flex";
+      }
+    }
+
+    function resetWorkspaceUi() {
+      statsCard.style.display = "none";
+      resultBox.style.display = "none";
+      resultLink.href = "#";
+      resultLink.textContent = "";
+      openBtn.href = "#";
+      errorEl.style.display = "none";
+      form.reset();
+    }
+
+    async function loadSession() {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        currentUser = res.ok ? await res.json() : null;
+      } catch {
+        currentUser = null;
+      }
+      renderAuthState();
+    }
+
     async function checkReady() {
       const dot = document.getElementById("ready-dot");
       const text = document.getElementById("ready-text");
@@ -715,7 +978,7 @@
           text.textContent = `healthy · ${data.cache.backend}`;
         } else {
           dot.className = "dot err";
-          text.textContent = `degraded`;
+          text.textContent = "degraded";
         }
       } catch {
         dot.className = "dot err";
@@ -726,7 +989,7 @@
     }
 
     async function loadLinks() {
-      const res = await fetch("/api/links?limit=20");
+      const res = await fetch("/api/links?limit=20", { cache: "no-store" });
       if (!res.ok) return;
       const links = await res.json();
 
@@ -738,7 +1001,9 @@
       if (links.length === 0) {
         const empty = document.createElement("div");
         empty.className = "empty";
-        empty.textContent = "No links yet. Paste a URL above to create your first short link.";
+        empty.textContent = currentUser
+          ? "No private links yet. Paste a URL above to create your first link."
+          : "No public links yet. Paste a URL above to create your first short link.";
         linksList.appendChild(empty);
         return;
       }
@@ -768,6 +1033,13 @@
         top.appendChild(codeA);
         top.appendChild(clicksBadge);
 
+        if (link.is_personal) {
+          const ownerBadge = document.createElement("span");
+          ownerBadge.className = "owner-badge";
+          ownerBadge.textContent = "Private";
+          top.appendChild(ownerBadge);
+        }
+
         const target = document.createElement("div");
         target.className = "target-url";
         target.title = link.target_url;
@@ -794,15 +1066,17 @@
         statsBtn.textContent = "Stats";
         statsBtn.onclick = () => loadStats(link.code);
 
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "btn-danger btn-sm";
-        delBtn.textContent = "Delete";
-        delBtn.onclick = () => deleteLink(link.code);
-
         actions.appendChild(rowCopyBtn);
         actions.appendChild(statsBtn);
-        actions.appendChild(delBtn);
+
+        if (currentUser && link.is_personal) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-danger btn-sm";
+          delBtn.textContent = "Delete";
+          delBtn.onclick = () => deleteLink(link.code);
+          actions.appendChild(delBtn);
+        }
 
         item.appendChild(info);
         item.appendChild(actions);
@@ -811,8 +1085,12 @@
     }
 
     async function loadStats(code) {
-      const res = await fetch(`/api/links/${encodeURIComponent(code)}/stats`);
-      if (!res.ok) return;
+      const res = await fetch(`/api/links/${encodeURIComponent(code)}/stats`, { cache: "no-store" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.detail || "Could not load link analytics");
+        return;
+      }
       const data = await res.json();
       document.getElementById("stats-title").textContent = `Analytics · /${data.link.code}`;
       document.getElementById("stat-total").textContent = String(data.total_clicks);
@@ -864,6 +1142,9 @@
         statsCard.style.display = "none";
         showToast(`Deleted /${code}`);
         await loadLinks();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.detail || "Could not delete link");
       }
     }
 
@@ -895,8 +1176,58 @@
       openBtn.href = liveShortUrl;
       resultBox.style.display = "flex";
       form.reset();
-      showToast("Short link created!");
+      showToast(currentUser ? "Private short link created!" : "Public short link created!");
       await loadLinks();
+    });
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authError.style.display = "none";
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const endpoint = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        authError.textContent = typeof data.detail === "string" ? data.detail : "Authentication failed.";
+        authError.style.display = "block";
+        return;
+      }
+
+      currentUser = data.user;
+      closeAuthModal();
+      resetWorkspaceUi();
+      renderAuthState();
+      await loadLinks();
+      showToast(authMode === "login" ? "Signed in!" : "Account created!");
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      currentUser = null;
+      resetWorkspaceUi();
+      renderAuthState();
+      await loadLinks();
+      showToast("Signed out");
+    });
+
+    document.getElementById("open-login-btn").addEventListener("click", () => openAuthModal("login"));
+    document.getElementById("open-register-btn").addEventListener("click", () => openAuthModal("register"));
+    document.getElementById("banner-signin-btn").addEventListener("click", () => openAuthModal("login"));
+    document.getElementById("close-auth-modal").addEventListener("click", closeAuthModal);
+    tabLogin.addEventListener("click", () => setAuthMode("login"));
+    tabRegister.addEventListener("click", () => setAuthMode("register"));
+    authBackdrop.addEventListener("click", (e) => {
+      if (e.target === authBackdrop) closeAuthModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && authBackdrop.classList.contains("open")) closeAuthModal();
     });
 
     copyBtn.addEventListener("click", async () => {
@@ -919,8 +1250,10 @@
       statsCard.style.display = "none";
     });
 
-    checkReady();
-    loadLinks();
+    (async () => {
+      await loadSession();
+      await Promise.all([checkReady(), loadLinks()]);
+    })();
   </script>
 </body>
 </html>

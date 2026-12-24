@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="lp-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="55%" stop-color="#1e1b4b" />
+      <stop offset="100%" stop-color="#082f49" />
+    </linearGradient>
+    <linearGradient id="lp-stroke" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="55%" stop-color="#818cf8" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <linearGradient id="lp-pulse" x1="12" y1="32" x2="52" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#lp-bg)" stroke="url(#lp-stroke)" stroke-width="2.5" />
+
+  <!-- Subtle inner glow halo -->
+  <circle cx="32" cy="32" r="20" fill="#38bdf8" fill-opacity="0.08" />
+
+  <!-- Left chain arc -->
+  <path
+    d="M25.5 21H20.5C15.25 21 11 25.25 11 30.5V33.5C11 38.75 15.25 43 20.5 43H25.5"
+    stroke="url(#lp-stroke)"
+    stroke-width="4.2"
+    stroke-linecap="round"
+  />
+
+  <!-- Right chain arc -->
+  <path
+    d="M38.5 21H43.5C48.75 21 53 25.25 53 30.5V33.5C53 38.75 48.75 43 43.5 43H38.5"
+    stroke="url(#lp-stroke)"
+    stroke-width="4.2"
+    stroke-linecap="round"
+  />
+
+  <!-- Electric pulse waveform bridging the two link halves -->
+  <path
+    d="M17.5 32H24L27.5 22L32.5 42.5L36.5 28L39.5 32H46.5"
+    stroke="url(#lp-pulse)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
