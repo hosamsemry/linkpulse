@@ -16,12 +16,15 @@ Guidance for AI coding agents working in this repository.
 - `app/main.py` — `create_app()` factory, lifespan resource setup/teardown, unhandled 500 JSON handler, router registration
 - `app/config.py` — `Settings` (`pydantic-settings`) and `async_database_url` normalizer (handles Neon/Render `postgres://` & `sslmode`)
 - `app/db.py` — Async SQLAlchemy engine/session factory (pool tuning for serverless Postgres) and `DbSession` dependency alias
-- `app/models.py` / `app/schemas.py` — `Link` & `ClickEvent` ORM models and Pydantic request/response schemas
-- `app/cache.py` / `app/rate_limit.py` — Pluggable Redis + in-memory cache and per-IP write rate limiter
+- `app/models.py` / `app/schemas.py` — `User`, `Link` & `ClickEvent` ORM models and Pydantic request/response schemas
+- `app/auth.py` — Argon2id password hashing, HS256 JWT tokens, `HttpOnly` cookie helpers, `OptionalUser` & `CurrentUser` dependencies
+- `app/cache.py` / `app/rate_limit.py` — Pluggable Redis + in-memory cache and per-IP write/auth rate limiter
 - `app/logging_config.py` / `app/metrics.py` / `app/observability.py` — `structlog` + `X-Request-ID` + security headers middleware, Prometheus metrics, Sentry init
 - `app/services.py` — Base62 code generation, IP extraction/hashing, SSRF/loop URL validation, background click persistence
-- `app/routers/` — `health.py`, `api.py`, `ui.py`, `redirect.py`
-- `app/templates/index.html` — Self-contained HTML/CSS/JS UI (no external CDNs; includes non-HTTPS clipboard fallback)
+- `app/routers/` — `health.py`, `auth.py`, `api.py`, `ui.py`, `redirect.py`
+- `app/static/logo.svg` / `app/templates/index.html` — Custom SVG logo/favicon and self-contained HTML/CSS/JS UI (no external CDNs; non-HTTPS clipboard fallback; dev footer hidden in prod)
+- `.github/workflows/` — `ci.yml` (lint, Postgres+Redis tests, `pip-audit`, Docker smoke test, GHCR publish) and `cd.yml` (Neon Alembic migrate, Render immutable SHA deploy, smoke test, Sentry release)
+- `render.yaml` — Render Blueprint reference for the image-backed web service
 - `alembic/` — Async Alembic migration environment and versioned migrations
 - `infra/` — Local Prometheus scrape config & Grafana datasource/dashboard provisioning
 - `scripts/load_test.py` — Async traffic generator for local/live observability testing
