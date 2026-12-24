@@ -33,6 +33,7 @@ async def client(tmp_path: Path) -> AsyncIterator[AsyncClient]:
             # Clean tables between tests when reusing a shared Postgres DB in CI
             await conn.execute(text("DELETE FROM click_events"))
             await conn.execute(text("DELETE FROM links"))
+            await conn.execute(text("DELETE FROM users"))
 
         if redis_url:
             await app.state.cache._client.flushdb()

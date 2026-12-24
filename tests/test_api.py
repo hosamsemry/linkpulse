@@ -55,6 +55,12 @@ async def test_reserved_code_and_invalid_url_rejected(client: AsyncClient) -> No
 
 @pytest.mark.asyncio
 async def test_delete_link(client: AsyncClient) -> None:
+    reg = await client.post(
+        "/api/auth/register",
+        json={"email": "owner@example.com", "password": "strongpassword123"},
+    )
+    assert reg.status_code == 201
+
     await client.post(
         "/api/links",
         json={"url": "https://example.com/temp", "custom_code": "temp-link"},

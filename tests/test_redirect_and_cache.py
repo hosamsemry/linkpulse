@@ -42,6 +42,12 @@ async def test_redirect_cache_hit_miss_and_analytics(client: AsyncClient) -> Non
 
 @pytest.mark.asyncio
 async def test_delete_evicts_cache(client: AsyncClient) -> None:
+    reg = await client.post(
+        "/api/auth/register",
+        json={"email": "cache-owner@example.com", "password": "strongpassword123"},
+    )
+    assert reg.status_code == 201
+
     await client.post(
         "/api/links",
         json={"url": "https://example.com/evict", "custom_code": "evict-me"},
