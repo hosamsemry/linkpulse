@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: linkpulse
+    runtime: image
+    image:
+      url: ghcr.io/hosamsemry/linkpulse:latest
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_FORMAT
+        value: json
+      - key: ALLOW_PRIVATE_URLS
+        value: "false"
+      - key: ENABLE_DEBUG_ENDPOINTS
+        value: "false"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: BASE_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: IP_HASH_SALT
+        generateValue: true
+      - key: METRICS_TOKEN
+        generateValue: true
+      - key: SENTRY_DSN
+        sync: false

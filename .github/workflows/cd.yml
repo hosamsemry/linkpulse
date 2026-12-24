@@ -1,0 +1,137 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Immutable commit SHA tag in GHCR to deploy (blank = current main SHA)"
+        required: false
+        type: string
+      run_migrations:
+        description: "Run Alembic DB migrations before deploying (disable for image-only rollbacks)"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Migrate, Deploy & Smoke Test (Render)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ secrets.APP_BASE_URL }}
+
+    steps:
+      - name: Resolve target deploy SHA
+        id: target
+        env:
+          INPUT_TAG: ${{ inputs.image_tag }}
+          WORKFLOW_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            SHA="$INPUT_TAG"
+          elif [ -n "$WORKFLOW_SHA" ]; then
+            SHA="$WORKFLOW_SHA"
+          else
+            SHA="${{ github.sha }}"
+          fi
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${{ github.repository }}:${SHA}" >> "$GITHUB_OUTPUT"
+          echo "Deploying ghcr.io/${{ github.repository }}:${SHA}"
+
+      - name: Verify required CD secrets are configured
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+        run: |
+          missing=""
+          [ -z "$DATABASE_URL" ] && missing="$missing DATABASE_URL"
+          [ -z "$RENDER_DEPLOY_HOOK" ] && missing="$missing RENDER_DEPLOY_HOOK"
+          [ -z "$APP_BASE_URL" ] && missing="$missing APP_BASE_URL"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required GitHub Secrets:$missing"
+            exit 1
+          fi
+
+      - name: Checkout target commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Set up uv
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_migrations }}
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Run Alembic database migrations against Neon Postgres
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_migrations }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          uv sync --frozen --no-dev
+          uv run alembic upgrade head
+
+      - name: Trigger Render deployment for exact GHCR image
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          IMAGE_URL: ${{ steps.target.outputs.image }}
+        run: |
+          ENCODED_IMAGE_URL=$(printf '%s' "$IMAGE_URL" | jq -sRr @uri)
+          curl -fsS -X POST "${RENDER_DEPLOY_HOOK}&imgURL=${ENCODED_IMAGE_URL}"
+          echo ""
+          echo "Triggered Render deploy for ${IMAGE_URL}"
+
+      - name: Post-deploy smoke test (/health version match + /ready)
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          EXPECTED_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          BASE_URL="${APP_BASE_URL%/}"
+          echo "Polling ${BASE_URL}/health for version=${EXPECTED_SHA}..."
+
+          for attempt in $(seq 1 36); do
+            if BODY=$(curl -fsS --max-time 10 "${BASE_URL}/health" 2>/dev/null); then
+              echo "Attempt ${attempt}: ${BODY}"
+              if printf '%s' "$BODY" | grep -q "\"version\":\"${EXPECTED_SHA}\""; then
+                echo "New version is live! Verifying /ready..."
+                READY_BODY=$(curl -fsS --max-time 15 "${BASE_URL}/ready")
+                echo "Readiness: ${READY_BODY}"
+                exit 0
+              fi
+            else
+              echo "Attempt ${attempt}: waiting for Render deploy..."
+            fi
+            sleep 10
+          done
+
+          echo "::error::Timed out waiting for ${BASE_URL}/health to report version ${EXPECTED_SHA}"
+          exit 1
+
+      - name: Notify Sentry of production release
+        if: ${{ secrets.SENTRY_AUTH_TOKEN != '' && secrets.SENTRY_ORG != '' && secrets.SENTRY_PROJECT != '' }}
+        uses: getsentry/action-release@v3.9.2
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        with:
+          environment: production
+          version: linkpulse@${{ steps.target.outputs.sha }}
+          set_commits: auto
