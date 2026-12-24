@@ -31,9 +31,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    environment:
-      name: production
-      url: ${{ secrets.APP_BASE_URL }}
+    environment: production
 
     steps:
       - name: Resolve target deploy SHA
@@ -54,10 +52,14 @@ jobs:
           echo "Deploying ghcr.io/${{ github.repository }}:${SHA}"
 
       - name: Verify required CD secrets are configured
+        id: check_secrets
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: |
           missing=""
           [ -z "$DATABASE_URL" ] && missing="$missing DATABASE_URL"
@@ -66,6 +68,11 @@ jobs:
           if [ -n "$missing" ]; then
             echo "::error::Missing required GitHub Secrets:$missing"
             exit 1
+          fi
+          if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then
+            echo "sentry_enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "sentry_enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Checkout target commit
@@ -125,7 +132,7 @@ jobs:
           exit 1
 
       - name: Notify Sentry of production release
-        if: ${{ secrets.SENTRY_AUTH_TOKEN != '' && secrets.SENTRY_ORG != '' && secrets.SENTRY_PROJECT != '' }}
+        if: ${{ steps.check_secrets.outputs.sentry_enabled == 'true' }}
         uses: getsentry/action-release@v3.9.2
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
