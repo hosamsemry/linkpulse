@@ -1,5 +1,7 @@
 # LinkPulse
 
+[![CI](https://github.com/hosamsemry/linkpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/hosamsemry/linkpulse/actions/workflows/ci.yml)
+
 A production-oriented **URL Shortener & Click Analytics** service built with **FastAPI**, **PostgreSQL**, and **Redis** (with automatic in-memory TTL fallback) — designed around real-world **CI/CD**, **cloud deployment**, and **observability**.
 
 ## Architecture
@@ -208,11 +210,24 @@ See [.env.example](.env.example) for defaults:
 
 ---
 
+## CI/CD Pipeline
+
+Every pull request and push to `main` runs [.github/workflows/ci.yml](.github/workflows/ci.yml):
+
+1. **Lint & Format** — `ruff check .` and `ruff format --check .`
+2. **Tests & Migrations** — runs `alembic upgrade head` against a Postgres 16 service container, then runs `pytest` in both SQLite/in-memory mode and live Postgres 16 + Redis 7 integration mode
+3. **Security Audit** — exports frozen runtime dependencies and audits them with `pip-audit`
+4. **Docker Build, Smoke Test & GHCR Publish** — builds the multi-stage image with `APP_VERSION=<git-sha>`, boots the container to verify `/health` returns the expected SHA, and (on `main`) publishes tagged images (`:latest`, `:sha-<short>`, `:<full-sha>`) to `ghcr.io/hosamsemry/linkpulse`
+
+Weekly automated dependency updates for `uv`, `github-actions`, and `docker` are configured in [.github/dependabot.yml](.github/dependabot.yml).
+
+---
+
 ## Roadmap
 
 - [x] **Phase 0** — Repository setup
 - [x] **Phase 1** — Core FastAPI app, database migrations, hybrid cache, built-in HTML UI, tests & Docker
 - [x] **Phase 2** — Structured logging, `/health` & `/ready`, Prometheus + Grafana local stack, Sentry SDK & production hardening
-- [ ] **Phase 3** — GitHub Actions CI (`ruff`, `pytest` w/ Postgres & Redis, `pip-audit`, GHCR publishing)
+- [x] **Phase 3** — GitHub Actions CI (`ruff`, `pytest` w/ Postgres & Redis, `pip-audit`, container smoke test & GHCR publishing)
 - [ ] **Phase 4** — Live Render deployment, Neon Postgres, CD pipeline, Sentry releases & Grafana Cloud alerts
 - [ ] **Phase 5** — Incident drill, rollback runbook & final documentation
