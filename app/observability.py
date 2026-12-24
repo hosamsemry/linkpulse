@@ -16,7 +16,6 @@ def init_sentry(settings: Settings) -> bool:
         environment=settings.app_env,
         release=f"linkpulse@{settings.app_version}",
         traces_sample_rate=settings.sentry_traces_sample_rate,
-        send_default_pii=False,
         integrations=[
             FastApiIntegration(),
             SqlalchemyIntegration(),

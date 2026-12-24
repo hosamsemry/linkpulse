@@ -89,3 +89,20 @@ async def test_debug_error_endpoint_gated_by_setting(
 def test_init_sentry_disabled_without_dsn() -> None:
     assert init_sentry(Settings(sentry_dsn=None)) is False
     assert init_sentry(Settings(sentry_dsn="")) is False
+
+
+def test_init_sentry_enabled_with_dsn() -> None:
+    import sentry_sdk
+
+    try:
+        enabled = init_sentry(
+            Settings(
+                app_env="production",
+                app_version="abc1234",
+                sentry_dsn="https://public@example.ingest.sentry.io/123",
+                sentry_traces_sample_rate=0.1,
+            )
+        )
+        assert enabled is True
+    finally:
+        sentry_sdk.init(dsn=None)
