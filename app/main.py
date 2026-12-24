@@ -12,7 +12,7 @@ from app.logging_config import RequestLoggingMiddleware, configure_logging, get_
 from app.metrics import setup_metrics
 from app.observability import debug_router, init_sentry
 from app.rate_limit import build_rate_limiter
-from app.routers import api, health, redirect, ui
+from app.routers import api, auth, health, redirect, ui
 
 logger = structlog.get_logger("app.lifecycle")
 
@@ -42,6 +42,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             rate_limit_enabled=app_settings.rate_limit_enabled,
             sentry_enabled=sentry_enabled,
         )
+        if (
+            app_settings.app_env == "production"
+            and app_settings.jwt_secret_key == "linkpulse-dev-jwt-secret-change-in-production"
+        ):
+            logger.warning("jwt_secret_key_using_default_in_production")
 
         try:
             yield
@@ -81,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     setup_metrics(fastapi_app)
 
     fastapi_app.include_router(health.router)
+    fastapi_app.include_router(auth.router)
     fastapi_app.include_router(api.router)
     if app_settings.enable_debug_endpoints:
         fastapi_app.include_router(debug_router)

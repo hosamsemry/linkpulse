@@ -27,8 +27,12 @@ class Settings(BaseSettings):
     enable_debug_endpoints: bool = False
     rate_limit_enabled: bool = True
     rate_limit_write_max: int = 30
+    rate_limit_auth_max: int = 10
     rate_limit_window_seconds: int = 60
     allow_private_urls: bool = False
+    jwt_secret_key: str = "linkpulse-dev-jwt-secret-change-in-production"
+    jwt_expire_minutes: int = 60 * 24 * 7
+    auth_cookie_name: str = "linkpulse_session"
 
     @property
     def async_database_url(self) -> str:

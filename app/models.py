@@ -18,12 +18,33 @@ from app.db import Base
 BIGINT_PK = BigInteger().with_variant(Integer, "sqlite")
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(BIGINT_PK, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    links: Mapped[list["Link"]] = relationship(back_populates="owner")
+
+
 class Link(Base):
     __tablename__ = "links"
 
     id: Mapped[int] = mapped_column(BIGINT_PK, primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(32), unique=True, index=True, nullable=False)
     target_url: Mapped[str] = mapped_column(Text, nullable=False)
+    user_id: Mapped[int | None] = mapped_column(
+        BIGINT_PK,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -37,6 +58,7 @@ class Link(Base):
         nullable=False,
     )
 
+    owner: Mapped[User | None] = relationship(back_populates="links")
     clicks: Mapped[list["ClickEvent"]] = relationship(
         back_populates="link",
         cascade="all, delete-orphan",

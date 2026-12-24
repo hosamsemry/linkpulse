@@ -35,6 +35,11 @@ RATE_LIMITED_TOTAL = Counter(
     "Total requests rejected by rate limiting",
     ["action"],
 )
+AUTH_EVENTS_TOTAL = Counter(
+    "linkpulse_auth_events_total",
+    "Total authentication attempts",
+    ["action", "outcome"],
+)
 
 metrics_router = APIRouter(include_in_schema=False)
 

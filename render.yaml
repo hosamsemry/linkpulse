@@ -26,6 +26,8 @@ services:
         sync: false
       - key: IP_HASH_SALT
         generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
       - key: METRICS_TOKEN
         generateValue: true
       - key: SENTRY_DSN

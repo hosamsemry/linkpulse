@@ -1,12 +1,15 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic import BaseModel, EmailStr, Field, HttpUrl, field_validator
 
 RESERVED_CODES = frozenset(
     {
         "api",
         "docs",
+        "favicon.ico",
+        "favicon.svg",
         "health",
+        "logo.svg",
         "metrics",
         "openapi.json",
         "ready",
@@ -14,6 +17,23 @@ RESERVED_CODES = frozenset(
         "static",
     }
 )
+
+
+class AuthCredentials(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserResponse(BaseModel):
+    id: int
+    email: str
+    created_at: datetime
+
+
+class AuthResponse(BaseModel):
+    user: UserResponse
+    access_token: str
+    token_type: str = "bearer"
 
 
 class LinkCreate(BaseModel):
@@ -41,6 +61,7 @@ class LinkResponse(BaseModel):
     created_at: datetime
     expires_at: datetime | None
     is_active: bool
+    is_personal: bool = False
     total_clicks: int = 0
 
 

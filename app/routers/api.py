@@ -1,10 +1,11 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
 
+from app.auth import CurrentUser, OptionalUser
 from app.cache import CacheBackend
 from app.config import Settings
 from app.db import DbSession
@@ -52,6 +53,7 @@ def _to_link_response(link: Link, base_url: str, total_clicks: int = 0) -> LinkR
         created_at=link.created_at,
         expires_at=link.expires_at,
         is_active=link.is_active,
+        is_personal=link.user_id is not None,
         total_clicks=total_clicks,
     )
 
@@ -61,6 +63,7 @@ async def create_link(
     payload: LinkCreate,
     request: Request,
     db: DbSession,
+    current_user: OptionalUser,
 ) -> LinkResponse:
     await _enforce_write_rate_limit(request, action="create_link")
     settings: Settings = request.app.state.settings
@@ -88,6 +91,7 @@ async def create_link(
         link = Link(
             code=code,
             target_url=str(payload.url),
+            user_id=current_user.id if current_user else None,
             expires_at=expires_at,
         )
         db.add(link)
@@ -113,14 +117,18 @@ async def create_link(
 @router.get("/links", response_model=list[LinkResponse])
 async def list_links(
     request: Request,
+    response: Response,
     db: DbSession,
+    current_user: OptionalUser,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[LinkResponse]:
+    response.headers["Cache-Control"] = "no-store"
     settings: Settings = request.app.state.settings
+    owner_filter = Link.user_id == current_user.id if current_user else Link.user_id.is_(None)
     stmt = (
         select(Link, func.count(ClickEvent.id).label("total_clicks"))
         .outerjoin(ClickEvent, ClickEvent.link_id == Link.id)
-        .where(Link.is_active.is_(True))
+        .where(Link.is_active.is_(True), owner_filter)
         .group_by(Link.id)
         .order_by(desc(Link.created_at), desc(Link.id))
         .limit(limit)
@@ -133,12 +141,27 @@ async def list_links(
 async def get_link_stats(
     code: str,
     request: Request,
+    response: Response,
     db: DbSession,
+    current_user: OptionalUser,
 ) -> LinkStatsResponse:
+    response.headers["Cache-Control"] = "no-store"
     settings: Settings = request.app.state.settings
     link = await db.scalar(select(Link).where(Link.code == code))
     if link is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found.")
+
+    if link.user_id is not None:
+        if current_user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Sign in to view analytics for this private link.",
+            )
+        if link.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to view analytics for this link.",
+            )
 
     total_clicks = (
         await db.scalar(select(func.count(ClickEvent.id)).where(ClickEvent.link_id == link.id)) or 0
@@ -198,11 +221,18 @@ async def delete_link(
     code: str,
     request: Request,
     db: DbSession,
+    current_user: CurrentUser,
 ) -> None:
     await _enforce_write_rate_limit(request, action="delete_link")
     link = await db.scalar(select(Link).where(Link.code == code))
     if link is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found.")
+
+    if link.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only delete links created by your account.",
+        )
 
     await db.delete(link)
     await db.commit()
