@@ -15,7 +15,7 @@ COPY alembic ./alembic
 COPY alembic.ini ./
 
 
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 
 ARG APP_VERSION=dev
 
